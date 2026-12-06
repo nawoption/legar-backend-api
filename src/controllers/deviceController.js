@@ -51,4 +51,27 @@ const getDeviceStatus = async (req, res) => {
     res.json(res.locals.deviceStatus);
 };
 
-module.exports = { registerOrActivateDevice, getDeviceStatus };
+const getAllDevices = async (req, res, next) => {
+    try {
+        const devices = await Device.find().sort({ lastSeenAt: -1 });
+        const results = await Promise.all(
+            devices.map(async (device) => {
+                const previousActivation = device.isActivated;
+                const isActivated = device.refreshActivation();
+                if (previousActivation !== isActivated) await device.save();
+
+                return {
+                    ...device.toObject(),
+                    subscriptionStatus: device.getSubscriptionStatus(),
+                    trialRemainingMs: device.getTrialRemainingMs(),
+                    isActivated,
+                };
+            }),
+        );
+        res.json(results);
+    } catch (error) {
+        next(error);
+    }
+};
+
+module.exports = { registerOrActivateDevice, getDeviceStatus, getAllDevices };

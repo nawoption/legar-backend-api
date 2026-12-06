@@ -1,7 +1,8 @@
 const express = require("express");
 const { body, param } = require("express-validator");
-const { registerOrActivateDevice, getDeviceStatus } = require("../controllers/deviceController");
+const { registerOrActivateDevice, getDeviceStatus, getAllDevices } = require("../controllers/deviceController");
 const { getDeviceStatusByParam } = require("../middleware/device");
+const protectAdmin = require("../middleware/adminAuth");
 
 const router = express.Router();
 
@@ -18,6 +19,8 @@ router.post(
     ],
     registerOrActivateDevice,
 );
+
+router.get("/admin/all", protectAdmin, getAllDevices);
 
 router.get("/:deviceId", [param("deviceId").trim().notEmpty()], getDeviceStatusByParam, getDeviceStatus);
 
